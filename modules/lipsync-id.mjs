@@ -41,13 +41,14 @@ class LipsyncId {
 
     // Viseme durations in relative units (1=average). Measured: ElevenLabs
     // eleven_v3 character timestamps, two Indonesian voices (female and male)
-    // reading the same 292-character paragraph; 374 word-internal units,
-    // 10% trimmed mean, normalised to the mean unit (71 ms). 'FF' had no sample
-    // and keeps 1; 'CH' (n=8) measured 1.67 and is capped at 1.3.
+    // reading the same 292-character paragraph; 364 units, 10% trimmed mean,
+    // normalised to the mean unit (67 ms). Left out: a word's last unit and the
+    // first unit after a pause (v3 timestamps put the pause inside them).
+    // 'FF' had no sample and keeps 1.
     this.visemeDurations = {
-      'aa': 0.97, 'E': 0.71, 'I': 1.01, 'O': 1.00, 'U': 0.87, 'PP': 0.82,
-      'SS': 1.00, 'DD': 0.83, 'FF': 1.00, 'kk': 0.83, 'nn': 1.09,
-      'RR': 0.82, 'CH': 1.30, 'sil': 1
+      'aa': 1.00, 'E': 0.76, 'I': 1.07, 'O': 1.06, 'U': 0.92, 'PP': 0.87,
+      'SS': 1.04, 'DD': 0.88, 'FF': 1.00, 'kk': 0.90, 'nn': 1.15,
+      'RR': 0.86, 'CH': 0.90, 'sil': 1
     };
 
     // Sounds with no mouth shape of their own: their time is added before the
