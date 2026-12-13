@@ -1,0 +1,27 @@
+#muteBtn.muted { background: #fee2e2; color: #991b1b; }
+#state.listening::before, #mic.on::before {
+  content: "";
+  display: inline-block;
+  width: .55em;
+  height: .55em;
+  margin-right: .45em;
+  border-radius: 50%;
+  background: #15803d;
+}
+#mic.on::before { background: white; }
+
+@keyframes reveal { from { opacity: 0; } }
+@keyframes enter-widget { from { opacity: 0; translate: 0 8px; } }
+@keyframes mic-pulse { 50% { opacity: .45; scale: 1.25; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  button, .command, .emoji {
+    transition: background-color 150ms, border-color 150ms, color 150ms, scale 100ms;
+  }
+  button:enabled:active, .command:active, .emoji:active { scale: .97; }
+  .widget-panel { animation: enter-widget 220ms ease-out; }
+  .panel-enter, #startBox, #bar { animation: reveal 180ms ease-out; }
+  #avatar.ready canvas { animation: reveal 300ms ease-out; }
+  #state.listening::before, #mic.on::before { animation: mic-pulse 900ms ease-in-out 2; }
+  .startup-ready { transition: opacity 200ms ease-out, background-color 150ms, border-color 150ms, color 150ms, scale 100ms; }
+}

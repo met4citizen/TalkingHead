@@ -314,12 +314,13 @@
 
   /* blinking */
   @-webkit-keyframes blinking { to { visibility: hidden } }
-  @keyframes blinking { to { visibility: hidden } }
+  @keyframes blinking { 50% { visibility: hidden } }
+  @media (prefers-reduced-motion: reduce) { .blink ::after { animation: none !important; } }
   .blink>:not(div):not(ol):not(ul):not(pre):last-child:after,
   .blink>ol:last-child li:last-child:after,.blink>pre:last-child code:after,
   .blink>ul:last-child li:last-child:after {
-    -webkit-animation: blinking 1s steps(5,start) infinite;
-    animation: blinking 1s steps(5,start) infinite; content: "▋";
+
+    animation: blinking 1s steps(1,end) 4; content: "▋";
     position: absolute; margin: 0 0 0 .25rem; padding:0; vertical-align: baseline;
     white-space: nowrap; width: 0; overflow: visible;
   }
@@ -385,6 +386,7 @@
   }
 
   </style>
+<link rel="stylesheet" href="./motion.css">
 
 <script nomodule>alert("You browser doesn't seem to support modules. Use a modern browser to run Enterprise.");</script>
 <script src="https://d3js.org/d3.v6.min.js"></script>
@@ -2821,19 +2823,9 @@ function entryMove() {
 
 // Turn on effect
 function turnOnEffect() {
-  d3.selectAll('.starttransparent').nodes().forEach( panel => {
-    const steps = 5 + Math.floor( Math.random() * 10 );
-    const ops = [];
-    for( let i=steps; i > 0; i-- ) {
-      ops.push( { opacity: Math.random() } );
-    }
-    ops.push( { opacity: 1 } );
-    const timing = {
-      duration: Math.floor( Math.random() * 2000 ) + 300,
-      fill: "forwards"
-    };
-    panel.animate(ops,timing);
-  });
+  d3.selectAll('.starttransparent')
+    .classed("starttransparent", false)
+    .classed("startup-ready", true);
 }
 
 // Reconnect effect
@@ -4115,6 +4107,7 @@ document.addEventListener('DOMContentLoaded', async function(e) {
     if ( !sel ) {
       e.classed("selected",true);
       d3.select('#'+show)
+        .classed("panel-enter", true)
         .classed("hidden", false)
         .selectAll("textarea").dispatch("keyup");
       if ( parts[0] === 'right' ) {
