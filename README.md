@@ -52,7 +52,7 @@ Oculus viseme blend shapes. See Appendix A for details on creating your own avat
 
 By default, the class uses
 [Google Cloud TTS](https://cloud.google.com/text-to-speech) for text-to-speech
-and has a built-in lip-sync support for English, German, French, Brazilian Portuguese, Finnish, Lithuanian, and Bengali.
+and has a built-in lip-sync support for English, German, French, Brazilian Portuguese, Finnish, Lithuanian, Bengali, and Indonesian.
 New lip-sync languages can be added by creating new lip-sync language modules.
 
 It is also possible to integrate the TalkingHead class with any external
@@ -631,6 +631,7 @@ What is the best approach depends on the language. Here are some typical
 approaches to consider (not a comprehensive list):
 
 - **Direct mapping from graphemes to phonemes to visemes**. This works well for languages that have a consistent one-to-one mapping between individual letters and phonemes. This was used as the approach for the Finnish language (`lipsync-fi.mjs`) giving >99.9% lip-sync accuracy compared to the Finnish phoneme dictionary. Implementation size was ~4k. Unfortunately not all languages are phonetically orthographic languages.
+  Indonesian (`lipsync-id.mjs`) takes the same approach: its spelling is phonetic apart from a few digraphs (`ng`, `ny`, `sy`, `kh`), the glottal stop of a final `k` and a breathy `h`, which take time but no mouth shape. Its relative viseme durations were measured from ElevenLabs `eleven_v3` character timestamps of two Indonesian voices.
 - **Rule-based mapping**. This was used as the approach for the English language (`lipsync-en.mjs`) giving around 80% lip-sync accuracy compared to the English phoneme dictionary. However, since the rules cover the most common words, the effective accuracy is higher. Implementation size ~12k.
 - **Dictionary based approach**. If neither of the previous approaches work for your language, make a search from some open source phoneme dictionary. Note that you still need some backup algorithm for those words that are not in the dictionary. The problem with phoneme dictionaries is their size. For example, the CMU phoneme dictionary for English is ~5M.
 - **Neural-net approach based on transformer models**. Typically this should be done on server-side as the model size can be >50M.
