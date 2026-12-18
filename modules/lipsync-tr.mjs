@@ -28,11 +28,12 @@ class LipsyncTr {
     this.vowels = 'aeıioöuüâîû';
 
     // Viseme durations in relative unit (1=average)
-    // Note: Based on the Finnish values, CH added
+    // Note: Hand-tuned. Every Turkish syllable has one clearly pronounced
+    // vowel, so vowels are longer than consonants to let the mouth shape show.
     this.visemeDurations = {
-      'aa': 0.95, 'E': 0.90, 'I': 0.92, 'O': 0.96, 'U': 0.95, 'PP': 1.08,
-      'SS': 1.23, 'DD': 1.05, 'FF': 1.00, 'kk': 1.21, 'nn': 0.88,
-      'RR': 0.88, 'CH': 1.2, 'sil': 1
+      'aa': 1.35, 'E': 1.30, 'I': 1.15, 'O': 1.40, 'U': 1.30, 'PP': 1.00,
+      'SS': 1.00, 'DD': 0.75, 'FF': 0.95, 'kk': 0.80, 'nn': 0.70,
+      'RR': 0.65, 'CH': 1.00, 'sil': 1
     };
 
     // Pauses in relative units (1=average)
@@ -187,7 +188,9 @@ class LipsyncTr {
   }
 
   /**
-  * Convert words to Oculus LipSync Visemes and durations
+  * Convert words to Oculus LipSync Visemes and durations. There is no
+  * viseme for the front rounded vowel 'ö', so it is given as 'U' and 'O'
+  * at the same time, which makes the lips visibly rounded.
   * @param {string} w Words
   * @return {Object} Oculus LipSync Visemes and durations.
   */
@@ -195,17 +198,30 @@ class LipsyncTr {
     let o = { words: w, visemes: [], times: [], durations: [] };
     let t = 0;
     let prev = false; // Was the previous character a viseme letter?
+    let blend = -1; // Index of the latest 'ö', which has a 'U' just before it
+
+    // Lengthen the latest viseme (and the 'U' blended with it)
+    const extend = (d) => {
+      const last = o.visemes.length-1;
+      o.durations[last] += d;
+      if ( last === blend ) o.durations[last-1] += d;
+      t += d;
+    };
 
     const chars = [...w.normalize('NFC').toLocaleLowerCase('tr-TR')];
     for( let i=0; i<chars.length; i++ ) {
       const viseme = this.visemes[chars[i]];
       if ( viseme ) {
         if ( o.visemes.length && o.visemes[ o.visemes.length-1 ] === viseme ) {
-          const d = 0.7 * (this.visemeDurations[viseme] || 1);
-          o.durations[ o.durations.length-1 ] += d;
-          t += d;
+          extend( 0.7 * (this.visemeDurations[viseme] || 1) );
         } else {
           const d = this.visemeDurations[viseme] || 1
+          if ( chars[i] === 'ö' ) {
+            o.visemes.push('U');
+            o.times.push(t);
+            o.durations.push( d );
+            blend = o.visemes.length;
+          }
           o.visemes.push(viseme);
           o.times.push(t);
           o.durations.push( d );
@@ -216,9 +232,7 @@ class LipsyncTr {
         // Soft g: no viseme, but lengthens the preceding vowel
         const last = o.visemes[ o.visemes.length-1 ];
         if ( prev && this.vowelVisemes.includes(last) ) {
-          const d = 0.7 * (this.visemeDurations[last] || 1);
-          o.durations[ o.durations.length-1 ] += d;
-          t += d;
+          extend( 0.7 * (this.visemeDurations[last] || 1) );
         }
       } else {
         t += this.specialDurations[chars[i]] || 0;
