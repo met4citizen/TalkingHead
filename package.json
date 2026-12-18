@@ -18,6 +18,8 @@
     "modules/lipsync-lt.mjs",
     "modules/lipsync-pt_br.mjs",
     "modules/lipsync-bn.mjs",
+    "modules/lipsync-bn.mjs",
+    "modules/lipsync-id.mjs",
     "modules/lipsync-tr.mjs"
   ],
   "dependencies": {
