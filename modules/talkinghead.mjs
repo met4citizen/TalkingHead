@@ -814,6 +814,7 @@ class TalkingHead {
     // Speech queue
     this.stateName = 'idle';
     this.speechQueue = [];
+    this.speechController = new AbortController();
     this.isSpeaking = false;
     this.isListening = false;
 
@@ -3231,6 +3232,7 @@ class TalkingHead {
     if ( !this.armature || (this.isAudioPlaying && !force) ) return;
     this.isAudioPlaying = true;
     if ( this.audioPlaylist.length ) {
+      const { signal } = this.speechController;
       const item = this.audioPlaylist.shift();
 
       // If Web Audio API is suspended, try to resume it
@@ -3240,10 +3242,12 @@ class TalkingHead {
         try {
           await Promise.race([resume, timeout]);
         } catch(e) {
+          if ( signal.aborted ) return;
           console.log("Can't play audio. Web Audio API suspended. This is often due to calling some speak method before the first user action, which is typically prevented by the browser.");
           this.playAudio(true);
           return;
         }
+        if ( signal.aborted ) return;
       }
 
       // AudioBuffer
@@ -3276,7 +3280,7 @@ class TalkingHead {
         if ( this.audioSpeechSource === source ) {
           this.audioSpeechSource = null;
         }
-        this.playAudio(true);
+        if ( !signal.aborted ) this.playAudio(true);
       };
 
       // Rescale lipsync and push to queue
@@ -3313,6 +3317,10 @@ class TalkingHead {
     this.stateName = 'speaking';
     this.isSpeaking = true;
     if ( this.speechQueue.length ) {
+      const { signal } = this.speechController;
+      const next = () => {
+        if ( !signal.aborted ) this.startSpeaking(true);
+      };
       let line = this.speechQueue.shift();
       if ( line.emoji ) {
 
@@ -3322,10 +3330,10 @@ class TalkingHead {
         // Only emoji
         let duration = line.emoji.dt.reduce((a,b) => a+b,0);
         this.animQueue.push( this.animFactory( line.emoji ) );
-        setTimeout( this.startSpeaking.bind(this), duration, true );
+        setTimeout( next, duration );
       } else if ( line.break ) {
         // Break
-        setTimeout( this.startSpeaking.bind(this), line.break, true );
+        setTimeout( next, line.break );
       } else if ( line.audio ) {
 
         // Look at the camera
@@ -3369,6 +3377,7 @@ class TalkingHead {
 
 
           const o = {
+            signal,
             method: "POST",
             headers: {
               "Content-Type": "application/json; charset=utf-8"
@@ -3394,16 +3403,20 @@ class TalkingHead {
           // JSON Web Token
           if ( this.opt.jwtGet && typeof this.opt.jwtGet === "function" ) {
             o.headers["Authorization"] = "Bearer " + await this.opt.jwtGet();
+            if ( signal.aborted ) return;
           }
 
           const res = await fetch( this.opt.ttsEndpoint + (this.opt.ttsApikey ? "?key=" + this.opt.ttsApikey : ''), o);
+          if ( signal.aborted ) return;
           const data = await res.json();
+          if ( signal.aborted ) return;
 
           if ( res.status === 200 && data && data.audioContent ) {
 
             // Audio data
             const buf = this.b64ToArrayBuffer(data.audioContent);
             const audio = await this.audioCtx.decodeAudioData( buf );
+            if ( signal.aborted ) return;
             this.speakWithHands();
 
             // Workaround for Google TTS not providing all timepoints
@@ -3454,11 +3467,12 @@ class TalkingHead {
             this.playAudio();
 
           } else {
-            this.startSpeaking(true);
+            next();
           }
         } catch (error) {
+          if ( signal.aborted ) return;
           console.error("Error:", error);
-          this.startSpeaking(true);
+          next();
         }
       } else if ( line.anim ) {
         // Only subtitles
@@ -3471,14 +3485,14 @@ class TalkingHead {
           }
           this.animQueue.push(x);
         });
-        setTimeout( this.startSpeaking.bind(this), 10 * line.anim.length, true );
+        setTimeout( next, 10 * line.anim.length );
       } else if ( line.marker ) {
         if ( typeof line.marker === "function" ) {
           line.marker();
         }
-        this.startSpeaking(true);
+        next();
       } else {
-        this.startSpeaking(true);
+        next();
       }
     } else {
       this.stateName = 'idle';
@@ -3506,6 +3520,9 @@ class TalkingHead {
   * Stop speaking and clear the speech queue.
   */
   stopSpeaking() {
+    // Pending TTS, audio events and timers belong to the queue being stopped.
+    this.speechController.abort();
+    this.speechController = new AbortController();
     try { this.audioSpeechSource?.stop(); } catch(error) {}
     this.audioPlaylist.length = 0;
     this.speechQueue.length = 0;
