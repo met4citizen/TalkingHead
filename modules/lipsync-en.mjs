@@ -460,9 +460,17 @@ class LipsyncEn {
       });
 
       // Process the remaining numbers
-      r = r.replace(/-?(?:\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?/g, (match, decimal) => {
+      r = r.replace(/-?(?:\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?/g, (match, decimal, offset, str) => {
         let s = match;
+        let hyphen = '';
         let isNotSpecial = false;
+
+        // A hyphen right after a letter or a digit joins the number to
+        // the previous word and is not a minus sign: COVID-19, 2020-2021
+        if ( s.startsWith('-') && offset > 0 && /[\p{L}\d]/u.test(str[offset-1]) ) {
+          s = s.substring(1);
+          hyphen = '-';
+        }
         if ( /,/.test(s) ) {
           s = s.replace( /,/g, "" );
           isNotSpecial = true;
@@ -470,7 +478,7 @@ class LipsyncEn {
         if ( decimal ) {
           isNotSpecial = true;
         }
-        return this.convertNumberToWords(s, isNotSpecial);
+        return hyphen + this.convertNumberToWords(s, isNotSpecial);
       });
     }
 
