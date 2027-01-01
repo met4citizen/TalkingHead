@@ -1119,18 +1119,19 @@ class TalkingHead {
       obj.remove(obj.children[0]);
     }
 
-    if (obj.geometry) obj.geometry.dispose();
+    // A skinned mesh keeps its bone matrices in a texture owned by its skeleton.
+    if (obj.isSkinnedMesh && obj.skeleton) obj.skeleton.dispose();
 
     if (obj.material) {
-      if (Array.isArray(obj.material)) {
-        obj.material.forEach(m => {
-          if (m.map) m.map.dispose();
-          m.dispose();
+      const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+      materials.forEach(m => {
+        // Every texture the material holds (map, normalMap, roughnessMap, emissiveMap, ...),
+        // except the scene's environment, which outlives the avatar.
+        Object.values(m).forEach(v => {
+          if (v && v.isTexture && v !== this.scene?.environment) v.dispose();
         });
-      } else {
-        if (obj.material.map) obj.material.map.dispose();
-        obj.material.dispose();
-      }
+        m.dispose();
+      });
     }
   }
 
